@@ -2,8 +2,21 @@ internal static class Sample
 {
     public static string[] Run()
     {
-        var evidence = new[] { (Branch: 1, Text: "POL-01 · Confirm parts before pickup"),
-            (Branch: 2, Text: "Other branch") };
-        return evidence.Where(row => row.Branch == 1).Select(row => row.Text).ToArray();
+        Evidence[] rows = [
+            new(1, "POL-01 · Confirm parts before pickup", true),
+            new(2, "Other branch", true),
+            new(1, "Withdrawn policy", false)
+        ];
+        return Evidence.VisibleTo(rows, 1);
     }
+}
+
+internal sealed record Evidence(int Branch, string Text, bool Published)
+{
+    // The caller must resolve the branch from trusted membership data.
+    public static string[] VisibleTo(IEnumerable<Evidence> rows, int? authorizedBranch) =>
+        authorizedBranch is > 0
+            ? rows.Where(row => row.Published && row.Branch == authorizedBranch)
+                  .Select(row => row.Text).ToArray()
+            : [];
 }
